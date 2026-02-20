@@ -2,7 +2,11 @@
 # Uses the launcher .app bundles so Dock shows correct name and icon.
 # Pass a path or "." to open that folder: cursor-work .  or  cursor-personal ~/projects/foo
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
+if [[ -n "$ZSH_VERSION" ]]; then
+  REPO_ROOT="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+else
+  REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
+fi
 [[ -f "$REPO_ROOT/config.sh" ]] && source "$REPO_ROOT/config.sh"
 PROFILES="${PROFILES:-Personal Work}"
 _cursor_apps="${HOME}/Applications/Cursor"
@@ -34,9 +38,15 @@ cursor-profile() {
   open -a "$_cursor_apps/Cursor ${profile}.app" --args "${resolved[@]}"
 }
 
-# One function per profile (so you get cursor-personal, cursor-work, etc.)
-for _p in $PROFILES; do
+# Split PROFILES into array (zsh doesn't word-split unquoted vars by default)
+if [[ -n "$ZSH_VERSION" ]]; then
+  _profiles=(${=PROFILES})
+else
+  IFS=' ' read -ra _profiles <<< "$PROFILES"
+fi
+
+for _p in "${_profiles[@]}"; do
   _fn="cursor-$(echo "$_p" | tr '[:upper:]' '[:lower:]' | tr -d ' ')"
   eval "$_fn() { cursor-profile \"$_p\" \"\$@\"; }"
 done
-unset _p _fn
+unset _profiles _p _fn
